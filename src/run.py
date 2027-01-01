@@ -7,18 +7,15 @@ the final 28-day forecasts.
 from __future__ import annotations
 
 import argparse
-import warnings
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
-from statsmodels.tsa.seasonal import STL
-from statsmodels.tsa.stattools import adfuller, kpss
 
 from . import plots
 from .cleaning import aggregate_daily_to_weekly
 from .cv import rolling_origin_splits
 from .data import DAILY_DATA_PATH, load_ghana_daily
+from .diagnostics import fit_stl, stationarity_table
 from .metrics import mae, mape, rmse
 from .models import MODELS
 
@@ -27,19 +24,6 @@ HORIZON = 4          # weeks = 28 days
 INITIAL = 104        # first training window: two years of weekly data
 WAVE_END = pd.Timestamp("2022-12-31")  # folds whose test window starts by here are "wave period"
 AR_NAME = "AutoReg (AIC lag)"
-
-
-def stationarity_table(weekly: pd.Series) -> pd.DataFrame:
-    z = np.log1p(weekly)
-    rows = []
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        for label, s in [("log(1+cases)", z), ("first difference", z.diff().dropna())]:
-            adf_stat, adf_p = adfuller(s, autolag="AIC")[:2]
-            kpss_stat, kpss_p = kpss(s, regression="c", nlags="auto")[:2]
-            rows.append({"series": label, "ADF_stat": adf_stat, "ADF_p": adf_p,
-                         "KPSS_stat": kpss_stat, "KPSS_p": kpss_p})
-    return pd.DataFrame(rows)
 
 
 def run_cv(weekly: pd.Series) -> pd.DataFrame:
@@ -98,7 +82,7 @@ def main(argv=None):
     stat.to_csv(res_dir / "stationarity.csv", index=False, float_format="%.4f")
     print(stat.round(4).to_string(index=False))
 
-    stl_res = STL(np.log1p(weekly), period=52, robust=True).fit()
+    stl_res = fit_stl(weekly)
     plots.plot_series_stl(weekly, stl_res, fig_dir / "01_series_stl.png")
 
     print(f"Rolling-origin CV: initial={INITIAL} weeks, horizon={HORIZON}, expanding window ...")
