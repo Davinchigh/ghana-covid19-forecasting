@@ -1,26 +1,30 @@
-"""Forecast accuracy metrics."""
+"""Forecast accuracy metrics, in cases per week unless noted."""
 from __future__ import annotations
 
 import numpy as np
 
 
-def mae(y, yhat) -> float:
-    y, yhat = np.asarray(y, float), np.asarray(yhat, float)
-    return float(np.mean(np.abs(y - yhat)))
+def mae(actual, predicted) -> float:
+    """Mean absolute error between observed and predicted weekly cases."""
+    actual, predicted = np.asarray(actual, float), np.asarray(predicted, float)
+    return float(np.mean(np.abs(actual - predicted)))
 
 
-def rmse(y, yhat) -> float:
-    y, yhat = np.asarray(y, float), np.asarray(yhat, float)
-    return float(np.sqrt(np.mean((y - yhat) ** 2)))
+def rmse(actual, predicted) -> float:
+    """Root mean squared error; large misses (the wave peaks) weigh more than in MAE."""
+    actual, predicted = np.asarray(actual, float), np.asarray(predicted, float)
+    return float(np.sqrt(np.mean((actual - predicted) ** 2)))
 
 
-def mape(y, yhat) -> float:
-    """MAPE in percent, computed only where the actual value is non-zero.
+def mape(actual, predicted) -> float:
+    """Mean absolute percentage error, in percent, using non-zero actuals only.
 
-    Returns NaN if every actual is zero (MAPE is undefined there).
+    Percentage error is undefined when the actual count is zero, and this
+    series has many zero weeks after 2022. Those weeks are skipped. If every
+    actual is zero, MAPE is returned as NaN.
     """
-    y, yhat = np.asarray(y, float), np.asarray(yhat, float)
-    m = y != 0
-    if not m.any():
+    actual, predicted = np.asarray(actual, float), np.asarray(predicted, float)
+    nonzero = actual != 0
+    if not nonzero.any():
         return float("nan")
-    return float(np.mean(np.abs((y[m] - yhat[m]) / y[m])) * 100.0)
+    return float(np.mean(np.abs((actual[nonzero] - predicted[nonzero]) / actual[nonzero])) * 100.0)
