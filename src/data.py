@@ -9,12 +9,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from .cleaning import aggregate_daily_to_weekly
 from .config import DAILY_DATA_PATH
-
-# Older call sites used these names.
-DEFAULT_PATH = DAILY_DATA_PATH
-to_weekly = aggregate_daily_to_weekly
 
 
 def load_ghana_daily(path: str | Path = DAILY_DATA_PATH) -> pd.DataFrame:
@@ -28,6 +23,3 @@ def load_ghana_daily(path: str | Path = DAILY_DATA_PATH) -> pd.DataFrame:
     daily["Date_reported"] = pd.to_datetime(daily["Date_reported"])
     daily = daily.sort_values("Date_reported").drop_duplicates("Date_reported")
     return daily.reset_index(drop=True)
-
-
-load_ghana = load_ghana_daily
