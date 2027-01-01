@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from src.cleaning import aggregate_daily_to_weekly
-from src.cv import rolling_origin_splits
+from src.evaluation import rolling_origin_splits
 from src.data import load_ghana_daily
 from src.metrics import mae, mape, rmse
 
@@ -27,7 +27,7 @@ def test_weekly_aggregation_preserves_total_and_drops_partial_week():
 
 
 def test_rolling_origin_splits_expand_and_never_leak():
-    splits = rolling_origin_splits(n=20, initial=10, horizon=4)
+    splits = rolling_origin_splits(n_weeks=20, initial=10, horizon=4)
     assert splits == [(10, 14), (14, 18)]
     for train_end, test_end in splits:
         assert test_end - train_end == 4 and test_end <= 20

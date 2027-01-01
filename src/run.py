@@ -13,52 +13,15 @@ import pandas as pd
 
 from . import plots
 from .cleaning import aggregate_daily_to_weekly
-from .cv import rolling_origin_splits
 from .data import DAILY_DATA_PATH, load_ghana_daily
 from .diagnostics import fit_stl, stationarity_table
-from .metrics import mae, mape, rmse
+from .evaluation import run_rolling_origin_cv, summarise_cv_metrics
 from .models import MODELS
 
 ROOT = Path(__file__).resolve().parents[1]
 HORIZON = 4          # weeks = 28 days
 INITIAL = 104        # first training window: two years of weekly data
-WAVE_END = pd.Timestamp("2022-12-31")  # folds whose test window starts by here are "wave period"
 AR_NAME = "AutoReg (AIC lag)"
-
-
-def run_cv(weekly: pd.Series) -> pd.DataFrame:
-    rows = []
-    splits = rolling_origin_splits(len(weekly), INITIAL, HORIZON)
-    for name, fn in MODELS.items():
-        for k, (tr_end, te_end) in enumerate(splits):
-            train, test = weekly.iloc[:tr_end], weekly.iloc[tr_end:te_end]
-            try:
-                fc = fn(train, HORIZON)
-            except Exception as exc:  # a failed fit is reported, not hidden
-                print(f"  warning: {name} fold {k} failed: {exc}")
-                continue
-            for (wk, act), (_, r) in zip(test.items(), fc.iterrows()):
-                rows.append({"model": name, "fold": k, "week_ending": wk, "actual": act,
-                             "mean": r["mean"], "lo": r["lo"], "hi": r["hi"]})
-    return pd.DataFrame(rows)
-
-
-def summarise(cv: pd.DataFrame) -> pd.DataFrame:
-    rows = []
-    for name, d in cv.groupby("model", sort=False):
-        fold_start = d.groupby("fold")["week_ending"].transform("min")
-        scopes = {"all": d, "wave (to 2022-12)": d[fold_start <= WAVE_END],
-                  "post-wave (2023+)": d[fold_start > WAVE_END]}
-        for scope, s in scopes.items():
-            if s.empty:
-                continue
-            inside = (s["actual"] >= s["lo"]) & (s["actual"] <= s["hi"])
-            rows.append({"model": name, "scope": scope, "n_folds": s["fold"].nunique(),
-                         "n_points": len(s), "MAE": mae(s["actual"], s["mean"]),
-                         "RMSE": rmse(s["actual"], s["mean"]),
-                         "MAPE_nonzero_pct": mape(s["actual"], s["mean"]),
-                         "PI95_coverage_pct": float(inside.mean() * 100)})
-    return pd.DataFrame(rows)
 
 
 def main(argv=None):
@@ -86,9 +49,9 @@ def main(argv=None):
     plots.plot_series_stl(weekly, stl_res, fig_dir / "01_series_stl.png")
 
     print(f"Rolling-origin CV: initial={INITIAL} weeks, horizon={HORIZON}, expanding window ...")
-    cv = run_cv(weekly)
+    cv = run_rolling_origin_cv(weekly, INITIAL, HORIZON)
     cv.to_csv(res_dir / "cv_forecasts.csv", index=False, float_format="%.3f")
-    metrics = summarise(cv)
+    metrics = summarise_cv_metrics(cv)
     metrics.to_csv(res_dir / "metrics.csv", index=False, float_format="%.3f")
     print(metrics.round(2).to_string(index=False))
     plots.plot_cv_errors(metrics, fig_dir / "03_cv_errors.png")
