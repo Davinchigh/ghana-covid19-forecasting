@@ -86,6 +86,4 @@ Data: WHO COVID-19 Dashboard (https://data.who.int/dashboards/covid19/data), dow
 
 Context: final year project, University of Ghana (BSc Statistics with Computer Science).
 
-Built with help from AI coding assistants for refactoring and tests; methods and analysis by the author.
-
 Licence: see `LICENSE`.
