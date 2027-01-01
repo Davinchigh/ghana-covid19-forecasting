@@ -17,6 +17,11 @@ OUT = Path(__file__).resolve().parent / "who_ghana_daily.csv"
 
 
 def download(out: Path = OUT, url: str = WHO_URL) -> Path:
+    """Download the WHO global daily file and write the Ghana rows to `out`.
+
+    The pipeline itself reads the saved CSV, so this network step is optional
+    and only needed when refreshing the extract.
+    """
     resp = requests.get(url, timeout=180)
     resp.raise_for_status()
     df = pd.read_csv(io.BytesIO(resp.content), encoding="utf-8-sig")

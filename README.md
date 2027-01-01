@@ -6,6 +6,10 @@ series, tests stationarity, decomposes the series with STL, fits Holt-Winters (e
 smoothing) and autoregressive (AutoReg) models, and produces 28-day forecasts with 95% prediction
 intervals. Models are compared with rolling-origin cross-validation against a naive baseline.
 
+The pipeline is split into stages (loading, cleaning, diagnostics, models, evaluation, forecasting,
+reporting). See `docs/ARCHITECTURE.md` for what each stage owns. Notebooks, if used, should only
+call those modules.
+
 ## Key result
 
 Rolling-origin cross-validation, 63 folds, 4-week (28-day) horizon, expanding window starting at
@@ -53,7 +57,19 @@ Run the tests with `python -m pytest`. The full pipeline takes about a minute.
 ## Project structure
 
 ```
-src/            data.py (load, weekly aggregation), models.py, cv.py, metrics.py, plots.py, run.py
+src/            pipeline stages, wired by run.py
+  config.py       paths, horizon, training window, wave cutoff
+  data.py         load WHO daily Ghana rows
+  cleaning.py     weekly aggregation (weeks ending Sunday)
+  diagnostics.py  ADF/KPSS tests and STL
+  models.py       naive, Holt-Winters variants, AutoReg
+  evaluation.py   rolling-origin CV and the metrics table
+  metrics.py      MAE, RMSE, MAPE
+  forecasting.py  choose the Holt-Winters variant; final 28-day forecasts
+  reporting.py    write results/ and figures/
+  plots.py        figure drawing
+  run.py          command-line entry point
+docs/           ARCHITECTURE.md
 data/           who_ghana_daily.csv, download_who.py, README.md (source, columns)
 results/        metrics.csv, stationarity.csv, cv_forecasts.csv, final_forecast_28d.csv
 figures/        01_series_stl.png, 02_forecast.png, 03_cv_errors.png
@@ -69,7 +85,5 @@ Data: WHO COVID-19 Dashboard (https://data.who.int/dashboards/covid19/data), dow
 ## Context
 
 Context: final year project, University of Ghana (BSc Statistics with Computer Science).
-
-Built with help from AI coding assistants for refactoring and tests; methods and analysis by the author.
 
 Licence: see `LICENSE`.
