@@ -16,8 +16,9 @@ from statsmodels.tsa.seasonal import STL
 from statsmodels.tsa.stattools import adfuller, kpss
 
 from . import plots
+from .cleaning import aggregate_daily_to_weekly
 from .cv import rolling_origin_splits
-from .data import DEFAULT_PATH, load_ghana, to_weekly
+from .data import DAILY_DATA_PATH, load_ghana_daily
 from .metrics import mae, mape, rmse
 from .models import MODELS
 
@@ -87,8 +88,8 @@ def main(argv=None):
     if args.download:
         from data.download_who import download
         download()
-    daily = load_ghana(DEFAULT_PATH)
-    weekly = to_weekly(daily)
+    daily = load_ghana_daily(DAILY_DATA_PATH)
+    weekly = aggregate_daily_to_weekly(daily)
     print(f"Daily rows: {len(daily)}; weekly points: {len(weekly)} "
           f"({weekly.index[0].date()} to {weekly.index[-1].date()}); total cases {weekly.sum():,.0f}")
     print(f"Weeks with zero reported cases: {(weekly == 0).mean() * 100:.1f}%")

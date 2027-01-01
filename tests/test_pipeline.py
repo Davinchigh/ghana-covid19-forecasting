@@ -3,22 +3,23 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from src.cleaning import aggregate_daily_to_weekly
 from src.cv import rolling_origin_splits
-from src.data import load_ghana, to_weekly
+from src.data import load_ghana_daily
 from src.metrics import mae, mape, rmse
 
 FIXTURE = Path(__file__).parent / "fixtures" / "mini_who.csv"
 
 
 def test_load_filters_ghana_and_sorts():
-    df = load_ghana(FIXTURE)
-    assert set(df["Country_code"]) == {"GH"}
-    assert len(df) == 8
-    assert df["Date_reported"].is_monotonic_increasing
+    daily = load_ghana_daily(FIXTURE)
+    assert set(daily["Country_code"]) == {"GH"}
+    assert len(daily) == 8
+    assert daily["Date_reported"].is_monotonic_increasing
 
 
 def test_weekly_aggregation_preserves_total_and_drops_partial_week():
-    weekly = to_weekly(load_ghana(FIXTURE))
+    weekly = aggregate_daily_to_weekly(load_ghana_daily(FIXTURE))
     # Week ending 2023-01-08 holds 5+3+2 = 10; the last day (2023-01-10) is a Tuesday,
     # so the trailing incomplete week (4+1) is dropped.
     assert list(weekly.index.strftime("%Y-%m-%d")) == ["2023-01-08"]
